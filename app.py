@@ -3,6 +3,7 @@ import streamlit as st
 from streamlit_folium import st_folium
 from districts_data import TIER_COLORS, TN_38_DISTRICTS
 from engines import build_district_dataframe, scrape_tamil_news_rss
+from geojson_loader import attach_risk_to_geojson, load_tn_districts_geojson
 
 st.set_page_config(page_title="TN-HEAT WATCH | 38 Districts", page_icon="🌡️", layout="wide")
 
@@ -45,17 +46,33 @@ k5.metric("GREEN (Normal)", int((df["Alert Tier"] == "GREEN").sum()))
 
 col_map, col_info = st.columns([1.5, 1])
 with col_map:
-    st.subheader("Tamil Nadu 38-District Heat Risk Map")
+    st.subheader("Tamil Nadu 38-District Polygon Heat Risk Map")
     m = folium.Map(location=[10.85, 78.65], zoom_start=7, tiles="CartoDB dark_matter")
-    for _, row in df.iterrows():
-        color = TIER_COLORS[row["Alert Tier"]]
-        folium.CircleMarker(
-            location=[row["Lat"], row["Lon"]],
-            radius=13 if row["Alert Tier"] == "RED" else (11 if row["Alert Tier"] == "ORANGE" else 8),
-            color="#ffffff", weight=1, fill=True, fill_color=color, fill_opacity=0.85,
-            tooltip=f"{row['District']}: {row['Alert Tier']} ({row['Composite Score']})"
+    raw_geo = load_tn_districts_geojson()
+    if raw_geo:
+        enriched_geo = attach_risk_to_geojson(raw_geo, df)
+        folium.GeoJson(
+            enriched_geo,
+            style_function=lambda feat: {
+                "fillColor": TIER_COLORS.get(feat["properties"].get("Alert_Tier", "GREEN"), "#16a34a"),
+                "color": "#e2e8f0",
+                "weight": 1.2,
+                "fillOpacity": 0.68,
+            },
+            tooltip=folium.GeoJsonTooltip(
+                fields=["District", "Tamil_Name", "Alert_Tier", "Composite_Score", "Heat_Index", "Max_Temp"],
+                aliases=["District:", "Tamil:", "Risk Tier:", "Score:", "Heat Index (°C):", "Max Temp (°C):"],
+                sticky=True
+            )
         ).add_to(m)
-    st_folium(m, width=None, height=480, returned_objects=[])
+    else:
+        for _, row in df.iterrows():
+            folium.CircleMarker(
+                location=[row["Lat"], row["Lon"]], radius=10, color="#fff", weight=1,
+                fill=True, fill_color=TIER_COLORS[row["Alert Tier"]], fill_opacity=0.85,
+                tooltip=f"{row['District']}: {row['Alert Tier']} ({row['Composite Score']})"
+            ).add_to(m)
+    st_folium(m, width=None, height=490, returned_objects=[])
 
 with col_info:
     st.subheader("District Action Inspector")
@@ -73,3 +90,4 @@ with tab2:
     if st.button("Scan Live Tamil News Feeds"):
         news_df = scrape_tamil_news_rss()
         st.dataframe(news_df, use_container_width=True, hide_index=True) if not news_df.empty else st.info("No acute heatstroke headlines in latest RSS items.")
+
