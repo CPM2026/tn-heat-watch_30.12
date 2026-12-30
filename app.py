@@ -86,7 +86,11 @@ tab1, tab2 = st.tabs(["All 38 Districts Table", "Live Tamil News RSS Scraper"])
 with tab1:
     st.dataframe(df, use_container_width=True, hide_index=True)
     st.download_button("Download CSV Report", df.to_csv(index=False).encode("utf-8"), f"TN_HEAT_WATCH_Day{day_offset}.csv", "text/csv")
+
 with tab2:
     if st.button("Scan Live Tamil News Feeds"):
         news_df = scrape_tamil_news_rss()
-        st.dataframe(news_df, use_container_width=True, hide_index=True) if not news_df.empty else st.info("No acute heatstroke headlines in latest RSS items.")
+        if not news_df.empty:
+            st.dataframe(news_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("No acute heatstroke headlines in latest RSS items.")
