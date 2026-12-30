@@ -47,7 +47,7 @@ k5.metric("GREEN (Normal)", int((df["Alert Tier"] == "GREEN").sum()))
 col_map, col_info = st.columns([1.5, 1])
 with col_map:
     st.subheader("Tamil Nadu 38-District Polygon Heat Risk Map")
-    m = folium.Map(location=[10.85, 78.65], zoom_start=7, tiles="CartoDB dark_matter")
+    m = folium.Map(location=[10.85, 78.65], zoom_start=7, tiles="OpenStreetMap")
     raw_geo = load_tn_districts_geojson()
     if raw_geo:
         enriched_geo = attach_risk_to_geojson(raw_geo, df)
@@ -55,7 +55,7 @@ with col_map:
             enriched_geo,
             style_function=lambda feat: {
                 "fillColor": TIER_COLORS.get(feat["properties"].get("Alert_Tier", "GREEN"), "#16a34a"),
-                "color": "#e2e8f0",
+                "color": "#1e293b",
                 "weight": 1.2,
                 "fillOpacity": 0.68,
             },
@@ -90,4 +90,3 @@ with tab2:
     if st.button("Scan Live Tamil News Feeds"):
         news_df = scrape_tamil_news_rss()
         st.dataframe(news_df, use_container_width=True, hide_index=True) if not news_df.empty else st.info("No acute heatstroke headlines in latest RSS items.")
-
