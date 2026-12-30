@@ -29,10 +29,6 @@ def normalize_dist_name(raw_name: str) -> str:
 
 @st.cache_data(ttl=86400)
 def load_tn_districts_geojson() -> Optional[Dict]:
-    """
-    Fetches open-source Tamil Nadu 38-district polygon boundaries from GitHub
-    and standardizes district property keys for Folium choropleth shading.
-    """
     try:
         resp = requests.get(TN_GEOJSON_URL, timeout=15)
         resp.raise_for_status()
@@ -53,10 +49,6 @@ def load_tn_districts_geojson() -> Optional[Dict]:
 
 
 def attach_risk_to_geojson(geo: Dict, df: pd.DataFrame) -> Dict:
-    """
-    Enriches each GeoJSON district polygon with live risk metrics
-    so Folium tooltips and fill colors render full district shapes.
-    """
     lookup = {}
     for _, row in df.iterrows():
         lookup[normalize_dist_name(row["District"])] = row.to_dict()
@@ -72,4 +64,3 @@ def attach_risk_to_geojson(geo: Dict, df: pd.DataFrame) -> Dict:
         props["Max_Temp"] = info.get("Max Temp (C)", 0.0)
         props["Action"] = info.get("Recommended TN HAP Action", "Routine surveillance")
     return geo
-
